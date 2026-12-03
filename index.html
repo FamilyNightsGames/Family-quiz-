@@ -335,3 +335,85 @@ window.answer=function(x){
 };
 })();
 </script>
+
+<style>
+#scores .active-team{
+  border:3px solid #edc477;
+  background:#344b68;
+  box-shadow:0 0 15px #edc47766;
+}
+#screen > p{
+  font-size:22px;
+  font-weight:bold;
+  color:#edc477;
+}
+</style>
+<script>
+(function(){
+const oldRender=window.render;
+const oldAnswer=window.answer;
+const oldHome=window.home;
+let autoNext;
+
+function highlight(team){
+  document.querySelectorAll('#scores > div').forEach((el,j)=>{
+    el.classList.toggle('active-team',j===team);
+  });
+}
+
+window.home=function(){
+  clearTimeout(autoNext);
+  oldHome.apply(this,arguments);
+};
+
+window.render=function(){
+  clearTimeout(autoNext);
+  oldRender.apply(this,arguments);
+  if(i<deck.length){
+    highlight(i%scores.length);
+  }
+};
+
+window.answer=function(x){
+  if(locked)return;
+
+  oldAnswer.apply(this,arguments);
+
+  if(!locked){
+    const team=(i+1)%scores.length;
+    highlight(team);
+
+    const el=document.querySelectorAll('#scores > div')[team];
+    const name=el?el.firstChild.textContent.trim():'Team '+(team+1);
+
+    const turn=document.querySelector('#screen > p');
+    if(turn){
+      turn.textContent=tr('⚡ دور الفريق: ','⚡ Your turn: ')+name;
+    }
+    return;
+  }
+
+  clearInterval(timer);
+  const question=i;
+  const next=document.querySelector('#result button');
+
+  if(next){
+    next.onclick=function(){
+      clearTimeout(autoNext);
+      if(i===question){
+        i++;
+        window.render();
+      }
+    };
+  }
+
+  clearTimeout(autoNext);
+  autoNext=setTimeout(function(){
+    if(i===question&&locked){
+      i++;
+      window.render();
+    }
+  },3000);
+};
+})();
+</script>
