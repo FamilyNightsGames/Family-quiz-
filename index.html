@@ -616,3 +616,167 @@ document.querySelector('main').prepend(full);
 window.home();
 })();
 </script>
+<style>
+#extra-tools{
+display:flex;
+gap:10px;
+margin:12px 0;
+}
+#extra-tools button{
+flex:1;
+font-size:15px;
+}
+#instructions{
+background:#243653;
+border:1px solid #edc477;
+border-radius:18px;
+padding:20px;
+margin:12px 0;
+line-height:1.8;
+}
+</style>
+<script>
+(function(){
+if(window.familySettingsAdded)return;
+window.familySettingsAdded=true;
+
+function get(key){
+try{return localStorage.getItem(key)}
+catch(e){return null}
+}
+
+function save(key,value){
+try{localStorage.setItem(key,value)}
+catch(e){}
+}
+
+let muted=get('familyMuted')==='true';
+
+const tools=document.createElement('div');
+tools.id='extra-tools';
+
+const sound=document.createElement('button');
+function soundLabel(){
+sound.textContent=muted?
+'🔇 Sound OFF':'🔊 Sound ON';
+}
+soundLabel();
+
+sound.onclick=()=>{
+muted=!muted;
+save('familyMuted',muted);
+soundLabel();
+document.querySelectorAll('audio,video').forEach(a=>{
+a.muted=muted;
+});
+if(muted&&window.speechSynthesis){
+window.speechSynthesis.cancel();
+}
+};
+
+const audioPlay=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+this.muted=muted;
+return audioPlay.apply(this,arguments);
+};
+
+const AC=window.AudioContext||window.webkitAudioContext;
+if(AC){
+const start=OscillatorNode.prototype.start;
+OscillatorNode.prototype.start=function(){
+if(muted){
+try{this.disconnect()}catch(e){}
+}
+return start.apply(this,arguments);
+};
+}
+
+const help=document.createElement('button');
+help.textContent='📖 How to Play';
+
+help.onclick=()=>{
+const old=document.getElementById('instructions');
+if(old){old.remove();return}
+const panel=document.createElement('div');
+panel.id='instructions';
+panel.innerHTML=`
+<h2>طريقة اللعب</h2>
+<p>اختار القسم والمستوى وعدد الفرق.</p>
+<p>كل إجابة صحيحة = 10 نقاط.</p>
+<p>السؤال الصعب = 20 نقطة.</p>
+<p>عند الخطأ أو انتهاء الوقت يحصل الفريق التالي على فرصة لسرقة النقاط.</p>
+<p>الفريق صاحب أعلى نقاط يفوز!</p>
+<hr>
+<h2>How to Play</h2>
+<p>Choose a category, difficulty and teams.</p>
+<p>Correct answer = 10 points.</p>
+<p>Hard question = 20 points.</p>
+<p>Wrong answer or timeout gives the next team a chance to steal.</p>
+<p>Highest score wins!</p>`;
+tools.after(panel);
+};
+
+tools.append(sound,help);
+document.querySelector('main').prepend(tools);
+
+const fields=['lang','mode','difficulty','count','teams','time'];
+
+function remember(){
+fields.forEach(id=>{
+const el=document.getElementById(id);
+if(el)save('family_'+id,el.value);
+});
+document.querySelectorAll('.team-name').forEach((el,j)=>{
+save('family_team_'+j,el.value);
+});
+}
+
+function restore(){
+fields.forEach(id=>{
+const el=document.getElementById(id);
+const value=get('family_'+id);
+if(el&&value!==null&&
+Array.from(el.options).some(o=>o.value===value)){
+el.value=value;
+}
+});
+
+const teams=document.getElementById('teams');
+if(teams&&teams.onchange)teams.onchange();
+
+document.querySelectorAll('.team-name').forEach((el,j)=>{
+el.value=get('family_team_'+j)||'';
+});
+}
+
+const oldHome=window.home;
+window.home=function(){
+oldHome.apply(this,arguments);
+restore();
+};
+
+const oldStart=window.start;
+window.start=function(){
+remember();
+return oldStart.apply(this,arguments);
+};
+
+document.addEventListener('input',e=>{
+if(e.target.matches('.team-name')){
+remember();
+}
+});
+
+document.addEventListener('change',e=>{
+if(fields.includes(e.target.id)){
+save('family_'+e.target.id,e.target.value);
+}
+},true);
+
+if(get('family_lang'))lang=get('family_lang');
+if(get('family_mode'))mode=get('family_mode');
+if(get('family_difficulty'))difficulty=get('family_difficulty');
+
+window.home();
+})();
+</script>
