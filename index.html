@@ -83,3 +83,106 @@ if(typeof oldRender==='function'){
 }
 })();
 </script>
+
+<style>
+.team-name {
+  margin: 5px 0;
+}
+.confetti {
+  position: fixed;
+  top: -20px;
+  z-index: 9999;
+  pointer-events: none;
+  animation: celebration 3s linear forwards;
+}
+@keyframes celebration {
+  to {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}
+</style>
+<script>
+(function(){
+let names = [];
+const originalHome = window.home;
+const originalStart = window.start;
+const originalBoard = window.board;
+const originalRender = window.render;
+
+function addNames(){
+  const teams = document.getElementById('teams');
+  if(!teams) return;
+  let area = document.getElementById('teamNames');
+  if(!area){
+    area = document.createElement('div');
+    area.id = 'teamNames';
+    teams.after(area);
+  }
+  area.innerHTML = '';
+  for(let j=0;j<Number(teams.value);j++){
+    let input = document.createElement('input');
+    input.className = 'team-name';
+    input.placeholder = tr('اسم الفريق','Team name')+' '+(j+1);
+    input.maxLength = 30;
+    area.appendChild(input);
+  }
+  teams.onchange = addNames;
+}
+
+window.home = function(){
+  originalHome.apply(this,arguments);
+  addNames();
+};
+
+window.start = function(){
+  names = Array.from(
+    document.querySelectorAll('.team-name')
+  ).map((el,j)=>el.value.trim() ||
+    tr('فريق','Team')+' '+(j+1));
+  return originalStart.apply(this,arguments);
+};
+
+window.board = function(){
+  const box = document.createElement('div');
+  box.innerHTML = originalBoard.apply(this,arguments);
+  box.querySelectorAll('#scores > div').forEach((el,j)=>{
+    if(names[j] && el.firstChild)
+      el.firstChild.textContent = names[j];
+  });
+  return box.innerHTML;
+};
+
+function celebrate(){
+  const colors = ['#FFD700','#FF4081','#00D4FF','#4CAF50','#FF9800'];
+  for(let j=0;j<90;j++){
+    const p = document.createElement('div');
+    p.className = 'confetti';
+    p.style.left = Math.random()*100+'vw';
+    p.style.width = '9px';
+    p.style.height = '14px';
+    p.style.background = colors[j%colors.length];
+    p.style.animationDelay = Math.random()+'s';
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),4500);
+  }
+}
+
+window.render = function(){
+  originalRender.apply(this,arguments);
+  if(i>=deck.length){
+    const winner = scores.indexOf(Math.max(...scores));
+    const heading = document.querySelector('#screen > h2');
+    if(heading && scores.filter(v=>v===scores[winner]).length===1){
+      heading.textContent = '🏆 '+names[winner]+' — '+tr('الفائز','Winner');
+    }
+    celebrate();
+  }else{
+    const turn = document.querySelector('#screen > p');
+    if(turn){
+      turn.textContent = (i+1)+'/'+deck.length+' • '+tr('الدور','Turn')+': '+names[i%scores.length];
+    }
+  }
+};
+addNames();
+})();
+</script>
