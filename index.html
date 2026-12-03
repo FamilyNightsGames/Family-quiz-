@@ -12,3 +12,19 @@ let lang='both',mode='flags',deck=[],i=0,scores=[],locked=false,timer;const s=do
 <script>
 document.body.prepend(document.querySelector('img[alt="Family Night"]'));
 </script>
+<style>
+img[src="4BDF78F9-954A-4ABB-8ABA-5CA1B6D954A5.png"] {
+  width: 75% !important;
+  max-width: 300px !important;
+  height: auto !important;
+  display: block;
+  margin: 10px auto !important;
+}
+</style>
+<script>
+document.querySelectorAll('h1,p,div').forEach(el => {
+  if (!el.children.length && /^(🏆\s*)?لمة العيلة$|^FAMILY NIGHT$/i.test(el.textContent.trim())) {
+    el.style.display = 'none';
+  }
+});
+</script>
