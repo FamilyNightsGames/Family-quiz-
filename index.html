@@ -28,3 +28,58 @@ document.querySelectorAll('h1,p,div').forEach(el => {
   }
 });
 </script>
+<script>
+(function(){
+let audio;
+function unlock(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!audio&&AC) audio=new AC();
+    if(audio&&audio.state==='suspended') audio.resume();
+  }catch(e){}
+}
+document.addEventListener('click',unlock,true);
+function sound(notes){
+  try{
+    unlock();
+    if(!audio)return;
+    notes.forEach((f,j)=>{
+      const o=audio.createOscillator();
+      const g=audio.createGain();
+      const t=audio.currentTime+j*0.16;
+      o.type='sine';
+      o.frequency.value=f;
+      g.gain.setValueAtTime(0.18,t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.25);
+      o.connect(g);
+      g.connect(audio.destination);
+      o.start(t);
+      o.stop(t+0.26);
+    });
+  }catch(e){}
+}
+const oldStart=window.start;
+const oldAnswer=window.answer;
+const oldRender=window.render;
+if(typeof oldStart==='function'){
+  window.start=function(){
+    sound([440,660,880]);
+    return oldStart.apply(this,arguments);
+  };
+}
+if(typeof oldAnswer==='function'){
+  window.answer=function(x){
+    if(!locked){
+      sound(x===null?[440,440,220]:x===deck[i].opts[0]?[523,659,784,1047]:[330,165]);
+    }
+    return oldAnswer.apply(this,arguments);
+  };
+}
+if(typeof oldRender==='function'){
+  window.render=function(){
+    if(i>=deck.length)sound([523,659,784,1047,784,1047]);
+    return oldRender.apply(this,arguments);
+  };
+}
+})();
+</script>
