@@ -417,3 +417,202 @@ window.answer=function(x){
 };
 })();
 </script>
+<style>
+body{
+background:radial-gradient(ellipse at top,#253e60,#080f20 85%);
+min-height:100vh;
+}
+main{max-width:1000px;padding:22px}
+button,select,input{
+border-radius:16px;
+padding:16px;
+}
+button.gold{
+background:linear-gradient(135deg,#ffe5a0,#c99736);
+color:#101a30;
+}
+.game-grid{
+display:grid;
+grid-template-columns:repeat(2,minmax(0,1fr));
+gap:12px;
+margin:18px 0;
+}
+.game-tile{
+min-height:105px;
+background:linear-gradient(145deg,#304969,#192940);
+font-weight:bold;
+}
+.game-tile.selected{
+border:2px solid #edc477;
+background:#50462f;
+}
+.game-tile span{
+display:block;
+font-size:32px;
+margin-bottom:8px;
+}
+#answers button{
+min-height:65px;
+font-weight:bold;
+}
+.timer-track{
+height:12px;
+background:#34445e;
+border-radius:20px;
+overflow:hidden;
+margin:10px 0;
+}
+.timer-fill{
+height:100%;
+background:#65e6a5;
+transition:width .5s;
+}
+.final-ranking{
+background:#243653;
+border:1px solid #edc477;
+border-radius:20px;
+padding:18px;
+margin:15px 0;
+}
+.rank-row{
+padding:14px;
+font-size:20px;
+border-bottom:1px solid #ffffff22;
+}
+@media(min-width:750px){
+.game-grid{
+grid-template-columns:repeat(3,minmax(0,1fr));
+}
+#answers{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px;
+}
+}
+</style>
+<script>
+(function(){
+const oldHome=window.home;
+const oldRender=window.render;
+const icons={
+flags:'🌍',
+trivia:'🧠',
+riddles:'🧩',
+capitals:'🗺️',
+animals:'🐘',
+sports:'⚽',
+food:'🍕',
+science:'🔬',
+mixed:'🎲'
+};
+
+function tiles(){
+const select=document.getElementById('mode');
+if(!select)return;
+const grid=document.createElement('div');
+grid.className='game-grid';
+
+Object.entries(cats).forEach(([key,value])=>{
+const b=document.createElement('button');
+b.className='game-tile';
+if(key===mode)b.classList.add('selected');
+const icon=document.createElement('span');
+icon.textContent=icons[key]||'🎮';
+b.appendChild(icon);
+b.appendChild(document.createTextNode(
+tr(value[0].replace(/^\S+\s/,''),value[1])
+));
+b.onclick=()=>{
+mode=key;
+window.home();
+};
+grid.appendChild(b);
+});
+select.style.display='none';
+select.after(grid);
+}
+
+window.home=function(){
+oldHome.apply(this,arguments);
+tiles();
+};
+
+window.render=function(){
+oldRender.apply(this,arguments);
+
+if(i>=deck.length){
+const ranking=document.createElement('div');
+ranking.className='final-ranking';
+const title=document.createElement('h2');
+title.textContent=tr('🏆 ترتيب الفرق','🏆 Final ranking');
+ranking.appendChild(title);
+
+const teams=Array.from(
+document.querySelectorAll('#scores > div')
+).map((el,j)=>({
+name:el.firstChild.textContent.trim(),
+score:scores[j]
+})).sort((a,b)=>b.score-a.score);
+
+teams.forEach((team,j)=>{
+const row=document.createElement('div');
+row.className='rank-row';
+row.textContent=
+(['🥇','🥈','🥉'][j]||'⭐')+
+' '+team.name+' — '+team.score;
+ranking.appendChild(row);
+});
+document.getElementById('screen').appendChild(ranking);
+return;
+}
+
+const clock=document.getElementById('clock');
+if(!clock)return;
+const track=document.createElement('div');
+track.className='timer-track';
+const fill=document.createElement('div');
+fill.className='timer-fill';
+track.appendChild(fill);
+clock.after(track);
+
+let total=Number(clock.textContent)||0;
+let last=total;
+
+function update(){
+const value=Number(clock.textContent);
+track.hidden=!clock.textContent.trim();
+if(value>last)total=value;
+last=value;
+fill.style.width=
+Math.max(0,Math.min(100,value/(total||1)*100))+'%';
+fill.style.background=value<=5?'#ff4545':'#65e6a5';
+}
+
+const observer=new MutationObserver(update);
+observer.observe(clock,{
+childList:true,
+characterData:true,
+subtree:true
+});
+update();
+};
+
+const full=document.createElement('button');
+full.textContent='📺 Full Screen';
+full.onclick=async()=>{
+try{
+if(document.fullscreenElement){
+await document.exitFullscreen();
+}else if(document.documentElement.requestFullscreen){
+await document.documentElement.requestFullscreen();
+}else{
+alert('Use AirPlay or Screen Mirroring');
+}
+}catch(e){
+alert('Use AirPlay or Screen Mirroring');
+}
+};
+document.querySelector('main').prepend(full);
+window.home();
+})();
+</script>
