@@ -186,3 +186,152 @@ window.render = function(){
 addNames();
 })();
 </script>
+
+<style>
+#clock:not(:empty){
+  font-size:36px;
+  font-weight:bold;
+  color:#65e6a5;
+  padding:10px;
+}
+#clock.urgent{
+  color:#ff4545;
+  animation:pulse .6s infinite alternate;
+}
+@keyframes pulse{
+  to{transform:scale(1.15)}
+}
+#bonus{
+  color:#edc477;
+  font-weight:bold;
+  padding:8px;
+}
+.winner-screen{
+  border:2px solid #edc477;
+  border-radius:20px;
+  padding:24px;
+  background:#243653;
+}
+</style>
+<script>
+(function(){
+const previousRender=window.render;
+const previousHome=window.home;
+let stealing=false;
+let activeTeam=0;
+let audio;
+
+function beep(){
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    audio.resume();
+    const o=audio.createOscillator();
+    const g=audio.createGain();
+    o.connect(g);
+    g.connect(audio.destination);
+    o.frequency.value=750;
+    g.gain.value=.08;
+    o.start();
+    o.stop(audio.currentTime+.12);
+  }catch(e){}
+}
+
+function teamName(j){
+  const el=document.querySelectorAll('#scores > div')[j];
+  return el?el.firstChild.textContent.trim():tr('فريق','Team')+' '+(j+1);
+}
+
+function countdown(seconds){
+  clearInterval(timer);
+  const clock=document.getElementById('clock');
+  if(!clock)return;
+  clock.classList.remove('urgent');
+  clock.textContent=seconds||'';
+  if(!seconds)return;
+  timer=setInterval(()=>{
+    seconds--;
+    clock.textContent=seconds;
+    if(seconds<=5){
+      clock.classList.add('urgent');
+      if(seconds>0)beep();
+    }
+    if(seconds<=0)window.answer(null);
+  },1000);
+}
+
+window.home=function(){
+  clearInterval(timer);
+  stealing=false;
+  previousHome.apply(this,arguments);
+};
+
+window.render=function(){
+  stealing=false;
+  previousRender.apply(this,arguments);
+  if(i>=deck.length){
+    const h=document.querySelector('#screen > h2');
+    if(h)h.classList.add('winner-screen');
+    return;
+  }
+  activeTeam=i%scores.length;
+  const bonus=document.createElement('div');
+  bonus.id='bonus';
+  bonus.textContent=deck[i].level>=2?
+    tr('🔥 سؤال صعب: 20 نقطة','🔥 Hard question: 20 points'):
+    tr('⭐ 10 نقاط','⭐ 10 points');
+  document.getElementById('answers').before(bonus);
+  countdown(limit);
+};
+
+window.answer=function(x){
+  if(locked)return;
+  clearInterval(timer);
+  const correct=deck[i].opts[0];
+  const points=deck[i].level>=2?20:10;
+
+  if(x!==correct&&!stealing&&scores.length>1){
+    stealing=true;
+    activeTeam=(activeTeam+1)%scores.length;
+    const turn=document.querySelector('#screen > p');
+    if(turn)turn.textContent='⚡ '+teamName(activeTeam);
+    document.getElementById('result').textContent=
+      tr('فرصة سرقة النقاط!','Steal the points!');
+    document.querySelectorAll('#answers button').forEach(b=>{
+      if(x!==null&&b.textContent===fmt(x)){
+        b.disabled=true;
+        b.style.background='#923b48';
+      }
+    });
+    beep();
+    countdown(10);
+    return;
+  }
+
+  locked=true;
+  const success=x===correct;
+  if(success)scores[activeTeam]+=points;
+  document.getElementById('scores').outerHTML=board();
+  document.querySelectorAll('#answers button').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===fmt(correct)){
+      b.style.background='#226747';
+    }else if(x!==null&&b.textContent===fmt(x)){
+      b.style.background='#923b48';
+    }
+  });
+
+  beep();
+  document.getElementById('result').innerHTML='';
+  const msg=document.createElement('h3');
+  msg.textContent=success?
+    tr('🎉 صحيح!','🎉 Correct!')+' +'+points:
+    tr('الإجابة الصحيحة','Correct answer')+': '+fmt(correct);
+  document.getElementById('result').appendChild(msg);
+  const next=document.createElement('button');
+  next.className='gold';
+  next.textContent=tr('التالي','Next');
+  next.onclick=()=>{i++;window.render()};
+  document.getElementById('result').appendChild(next);
+};
+})();
+</script>
